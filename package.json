@@ -1,0 +1,18 @@
+{
+  "name": "codegeist-solomd-confluence",
+  "version": "1.0.0",
+  "description": "SoloMD Vault Bridge for Confluence — Agent-native Markdown & Knowledge-Graph Forge app with Rovo Agent and Atlassian MCP (Codegeist 2026)",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/solomd-bridge.test.js",
+    "lint": "forge lint",
+    "deploy": "forge deploy"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/bridge": "^5.0.0",
+    "@forge/react": "^11.0.0",
+    "@forge/resolver": "^1.7.0",
+    "react": "^18.3.1"
+  }
+}

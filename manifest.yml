@@ -1,0 +1,132 @@
+app:
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+  id: ari:cloud:ecosystem::app/9f82c5d1-6873-4649-a65f-a067b267eb15
+
+modules:
+  confluence:contentBylineItem:
+    - key: solomd-page-byline
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: SoloMD Vault Bridge
+      tooltip: Export/Import SoloMD Markdown + Knowledge Graph Audit
+
+  rovo:agent:
+    - key: solomd-confluence-agent
+      name: SoloMD Knowledge Curator
+      description: Bridges Confluence pages with local-first SoloMD Markdown vaults, YAML frontmatter properties, typed wikilinks, and readability audits.
+      prompt: >
+        You are the SoloMD Knowledge Curator for Confluence. Help business and product teams
+        export Confluence pages into clean SoloMD Markdown with structured YAML frontmatter
+        (type, status, belongs_to, related_to, tags), audit knowledge-graph health and AI-cliche
+        readability, import Markdown updates safely with AutoGit-style version trails, and review
+        recent vault sync traces. Always inspect page metadata before proposing edits.
+      conversationStarters:
+        - Export this Confluence page to SoloMD Markdown with YAML frontmatter
+        - Audit this page's knowledge-graph properties and readability score
+        - Show the latest SoloMD vault sync audit trail
+      actions:
+        - export-page-to-solomd-markdown
+        - audit-page-frontmatter-and-links
+        - import-solomd-markdown-to-page
+        - get-vault-sync-history
+
+  rovo:mcp:
+    - key: solomd-confluence-mcp
+      name: SoloMD Confluence MCP
+      tools:
+        - export-page-to-solomd-markdown
+        - audit-page-frontmatter-and-links
+        - import-solomd-markdown-to-page
+        - get-vault-sync-history
+
+  action:
+    - key: export-page-to-solomd-markdown
+      name: Export Page to SoloMD Markdown
+      description: Reads a Confluence page and converts it into clean SoloMD Markdown with YAML frontmatter and wikilinks. Read-only.
+      function: exportPageHandler
+      actionVerb: GET
+      inputs:
+        pageId:
+          title: Confluence Page ID
+          type: string
+          description: Confluence page ID to export into SoloMD Markdown.
+          required: true
+
+    - key: audit-page-frontmatter-and-links
+      name: Audit Knowledge Graph & Tone
+      description: Audits a Confluence page or Markdown document for SoloMD YAML frontmatter completeness, typed links, and readability score. Read-only.
+      function: auditPageHandler
+      actionVerb: GET
+      inputs:
+        pageId:
+          title: Confluence Page ID
+          type: string
+          description: Confluence page ID to audit.
+          required: false
+        markdown:
+          title: Raw Markdown
+          type: string
+          description: Optional raw SoloMD Markdown to audit directly.
+          required: false
+
+    - key: import-solomd-markdown-to-page
+      name: Import SoloMD Markdown to Page
+      description: Converts SoloMD Markdown with YAML frontmatter and wikilinks into Confluence Storage Format and updates the page with an immutable sync trace.
+      function: importMarkdownHandler
+      actionVerb: UPDATE
+      inputs:
+        pageId:
+          title: Target Page ID
+          type: string
+          description: Target Confluence page ID to update.
+          required: true
+        markdown:
+          title: SoloMD Markdown
+          type: string
+          description: SoloMD Markdown content including optional YAML frontmatter.
+          required: true
+        commitMessage:
+          title: Sync Commit Message
+          type: string
+          description: AutoGit-style change summary for the sync audit trace.
+          required: false
+
+    - key: get-vault-sync-history
+      name: Get Vault Sync History
+      description: Returns recent SoloMD <-> Confluence sync traces stored in Forge storage. Read-only.
+      function: syncHistoryHandler
+      actionVerb: GET
+      inputs:
+        limit:
+          title: Result Limit
+          type: integer
+          description: Maximum number of recent sync trace records to return.
+          required: false
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: exportPageHandler
+      handler: index.exportPageHandler
+    - key: auditPageHandler
+      handler: index.auditPageHandler
+    - key: importMarkdownHandler
+      handler: index.importMarkdownHandler
+    - key: syncHistoryHandler
+      handler: index.syncHistoryHandler
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:confluence-content.all
+    - write:confluence-content
+    - read:page:confluence
+    - write:page:confluence
+    - storage:app
